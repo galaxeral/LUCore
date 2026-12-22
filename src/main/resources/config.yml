@@ -1,0 +1,6 @@
+progress:
+  first-dragon-defeated: false
+  liminal-dragon-defeated: false
+weapon:
+  exists: false
+  owner: none
