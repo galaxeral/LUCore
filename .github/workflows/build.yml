@@ -93,10 +93,10 @@ jobs:
             echo "Unexpected removed feature reference found."
             exit 1
           fi
-          test -f target/lu-core-2.0.2.jar
+          test -f target/lu-core-2.0.3.jar
       - name: Upload safe LUCore plugin
         uses: actions/upload-artifact@v4
         with:
-          name: LUCore-Safe-2.0.2
-          path: target/lu-core-2.0.2.jar
+          name: LUCore-Safe-2.0.3
+          path: target/lu-core-2.0.3.jar
           if-no-files-found: error
