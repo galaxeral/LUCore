@@ -21,7 +21,10 @@ public final class ShatteredTimelineStory implements Listener {
 
     public void recordVanillaDragonDeath(org.bukkit.entity.EnderDragon dragon) {
         if (dragon.getWorld().getEnvironment() != World.Environment.THE_END) return;
-        int deaths = plugin.getConfig().getInt("story.vanilla-dragon-deaths", 0) + 1;
+        int recorded = plugin.getConfig().getInt("story.vanilla-dragon-deaths", 0);
+        // Migrate worlds where the first dragon was defeated before this story update existed.
+        int previous = Math.max(recorded, plugin.getConfig().getBoolean("progress.first-dragon-defeated") ? 1 : 0);
+        int deaths = previous + 1;
         plugin.getConfig().set("story.vanilla-dragon-deaths", deaths);
         if (deaths >= 2 && !plugin.getConfig().getBoolean("story.shattered-timeline-unlocked")) {
             plugin.getConfig().set("story.shattered-timeline-unlocked", true);
