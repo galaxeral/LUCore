@@ -131,18 +131,18 @@ public final class LUPlugin extends JavaPlugin implements Listener {
         if (getConfig().getBoolean("progress.liminal-event-started")) return;
 
         Location respawnLocation = event.getEntity().getLocation().clone();
-        getConfig().set("progress.liminal-event-started", true);
-        saveConfig();
         Bukkit.getScheduler().runTask(this, () -> {
-            if (bossAlive) return;
+            if (bossAlive || getConfig().getBoolean("progress.liminal-event-started")) return;
             Player nearest = world.getPlayers().stream()
                     .min(Comparator.comparingDouble(p -> p.getLocation().distanceSquared(respawnLocation)))
                     .orElse(null);
-            if (nearest != null) {
-                startLiminalDragon(nearest);
-            } else {
-                getLogger().warning("Liminal event was triggered by a dragon respawn, but no players were present in the End.");
+            if (nearest == null) {
+                getLogger().warning("Liminal event detected a dragon spawn, but no players were present in the End. The event remains available for the next respawn.");
+                return;
             }
+            getConfig().set("progress.liminal-event-started", true);
+            saveConfig();
+            startLiminalDragon(nearest);
         });
     }
 
