@@ -181,18 +181,36 @@ public final class LUPlugin extends JavaPlugin implements Listener {
             bossWorld = Bukkit.createWorld(creator);
         }
         if (bossWorld == null) { starter.sendMessage(ChatColor.RED + "Could not create the Liminal Realm. Check the console."); return; }
+
         buildArena(bossWorld);
-        Location spawn = new Location(bossWorld, 0.5, 105, 0.5);
+        bossAlive = true; // Lock the encounter while the intro sequence is running.
         starter.teleport(new Location(bossWorld, 0.5, 82, 18.5));
-        liminalDragon = bossWorld.spawn(spawn, EnderDragon.class);
-        liminalDragon.setCustomName(ChatColor.DARK_PURPLE + "THE LIMINAL DRAGON " + ChatColor.LIGHT_PURPLE + "✦ DEVOURER OF REALITIES");
-        liminalDragon.setCustomNameVisible(true);
-        liminalDragon.setHealth(Math.min(liminalDragon.getMaxHealth(), 200.0));
-        liminalDragon.setPhase(EnderDragon.Phase.CIRCLING);
-        bossAlive = true;
-        Bukkit.broadcastMessage(ChatColor.DARK_PURPLE + "A rift tears open. THE LIMINAL DRAGON has awakened.");
-        runBossPulse();
-        runRealmAtmosphere();
+        starter.sendTitle(ChatColor.DARK_PURPLE + "REALITY FRACTURED",
+                ChatColor.LIGHT_PURPLE + "Something has noticed your arrival...", 10, 55, 20);
+        starter.playSound(starter.getLocation(), Sound.BLOCK_PORTAL_TRIGGER, 1.0f, 0.55f);
+        starter.playSound(starter.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.7f, 0.65f);
+
+        Location core = new Location(bossWorld, 0.5, 73.2, 0.5);
+        bossWorld.spawnParticle(Particle.REVERSE_PORTAL, core, 180, 4.0, 1.0, 4.0, 0.12);
+        bossWorld.spawnParticle(Particle.END_ROD, core.clone().add(0, 2, 0), 65, 2.0, 1.0, 2.0, 0.04);
+        Bukkit.broadcastMessage(ChatColor.DARK_PURPLE + "A rift tears open. The Liminal Realm is stirring...");
+
+        // Give the arrival sequence time to play before revealing the dragon.
+        Bukkit.getScheduler().runTaskLater(this, () -> {
+            if (bossWorld == null || !bossAlive) return;
+            Location spawn = new Location(bossWorld, 0.5, 105, 0.5);
+            liminalDragon = bossWorld.spawn(spawn, EnderDragon.class);
+            liminalDragon.setCustomName(ChatColor.DARK_PURPLE + "THE LIMINAL DRAGON " + ChatColor.LIGHT_PURPLE + "✦ DEVOURER OF REALITIES");
+            liminalDragon.setCustomNameVisible(true);
+            liminalDragon.setHealth(Math.min(liminalDragon.getMaxHealth(), 200.0));
+            liminalDragon.setPhase(EnderDragon.Phase.CIRCLING);
+            bossWorld.spawnParticle(Particle.EXPLOSION, spawn, 18, 2.5, 2.0, 2.5, 0.08);
+            bossWorld.spawnParticle(Particle.PORTAL, spawn, 220, 4.0, 2.0, 4.0, 0.18);
+            bossWorld.playSound(spawn, Sound.ENTITY_ENDER_DRAGON_GROWL, 2.0f, 0.7f);
+            Bukkit.broadcastMessage(ChatColor.DARK_PURPLE + "THE LIMINAL DRAGON " + ChatColor.LIGHT_PURPLE + "has awakened.");
+            runBossPulse();
+            runRealmAtmosphere();
+        }, 60L);
     }
 
     private void buildArena(World w) {
