@@ -55,7 +55,11 @@ public final class ShatteredTimelineStory implements Listener {
         sender.sendMessage(ChatColor.WHITE + "The Observer left three memories behind.");
         if (!unlocked) sender.sendMessage(ChatColor.RED + "The second Ender Dragon defeat has not happened yet.");
         else if (memories < 3) sender.sendMessage(ChatColor.LIGHT_PURPLE + "Find the three amethyst memory anchors in the Shattered Timeline.");
-        else sender.sendMessage(ChatColor.GOLD + "All memories recovered. The Observer's record is complete.");
+        else if (!plugin.getConfig().getBoolean("story.observer-cutscene-complete")) {
+            sender.sendMessage(ChatColor.GOLD + "All memories recovered. Use /lu story archive to reach the Observer's Archive.");
+        } else {
+            sender.sendMessage(ChatColor.GOLD + "The Observer's message has been recovered. A new signal remains beyond the fracture.");
+        }
     }
 
     public void enter(Player player) {
