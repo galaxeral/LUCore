@@ -9,6 +9,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.entity.EntityDeathEvent;
+import org.bukkit.event.entity.EntitySpawnEvent;
 import org.bukkit.event.entity.ProjectileHitEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemStack;
@@ -117,6 +118,32 @@ public final class LUPlugin extends JavaPlugin implements Listener {
             return true;
         }
         return false;
+    }
+
+    // The first normal Ender Dragon death unlocks the second encounter.
+    // Respawning the vanilla dragon in the main End automatically opens the Liminal encounter once.
+    @EventHandler public void onDragonRespawn(EntitySpawnEvent event) {
+        if (!(event.getEntity() instanceof EnderDragon)) return;
+        World world = event.getEntity().getWorld();
+        if (world.getEnvironment() != World.Environment.THE_END) return;
+        if (world.getName().equals(BOSS_WORLD)) return;
+        if (!getConfig().getBoolean("progress.first-dragon-defeated")) return;
+        if (getConfig().getBoolean("progress.liminal-event-started")) return;
+
+        Location respawnLocation = event.getEntity().getLocation().clone();
+        getConfig().set("progress.liminal-event-started", true);
+        saveConfig();
+        Bukkit.getScheduler().runTask(this, () -> {
+            if (bossAlive) return;
+            Player nearest = world.getPlayers().stream()
+                    .min(Comparator.comparingDouble(p -> p.getLocation().distanceSquared(respawnLocation)))
+                    .orElse(null);
+            if (nearest != null) {
+                startLiminalDragon(nearest);
+            } else {
+                getLogger().warning("Liminal event was triggered by a dragon respawn, but no players were present in the End.");
+            }
+        });
     }
 
     @EventHandler public void onDragonDeath(EntityDeathEvent event) {
