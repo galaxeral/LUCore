@@ -8,6 +8,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.scheduler.BukkitRunnable;
 
 import java.util.List;
 
@@ -72,6 +73,102 @@ public final class ShatteredTimelineStory implements Listener {
                 ChatColor.LIGHT_PURPLE + "A world that should no longer exist", 10, 70, 20);
         player.playSound(player.getLocation(), Sound.BLOCK_PORTAL_TRIGGER, 1f, 0.65f);
         player.sendMessage(ChatColor.GRAY + "Three memories remain. Find the glowing amethyst anchors.");
+    }
+
+    @EventHandler
+    public void onArchiveInteract(PlayerInteractEvent event) {
+        if (event.getAction() != Action.RIGHT_CLICK_BLOCK || event.getClickedBlock() == null) return;
+        Player player = event.getPlayer();
+        Block clicked = event.getClickedBlock();
+        if (!clicked.getWorld().getName().equals(WORLD_NAME)) return;
+        if (clicked.getX() != 55 || clicked.getY() != 87 || clicked.getZ() != -5) return;
+        event.setCancelled(true);
+        if (plugin.getConfig().getInt("story.memories-found", 0) < 3) {
+            player.sendMessage(ChatColor.RED + "The archive is sealed. Recover all three memories first.");
+            player.sendMessage(ChatColor.GRAY + "Memories recovered: " + plugin.getConfig().getInt("story.memories-found", 0) + "/3");
+            return;
+        }
+        if (plugin.getConfig().getBoolean("story.observer-cutscene-complete")) {
+            player.sendMessage(ChatColor.LIGHT_PURPLE + "The archive is silent now. The Observer's message has been recovered.");
+            return;
+        }
+        if (plugin.getConfig().getBoolean("story.observer-cutscene-started")) {
+            player.sendMessage(ChatColor.GRAY + "The archive is already revealing its memory. Stay nearby.");
+            return;
+        }
+        startObserverCutscene(player);
+    }
+
+    public void enterArchive(Player player) {
+        if (plugin.getConfig().getInt("story.memories-found", 0) < 3) {
+            player.sendMessage(ChatColor.RED + "Recover all three memories before entering the Observer's Archive.");
+            return;
+        }
+        World world = createOrLoadWorld();
+        if (world == null) {
+            player.sendMessage(ChatColor.RED + "The Shattered Timeline could not be loaded. Check the server console.");
+            return;
+        }
+        player.teleport(new Location(world, 55.5, 79, 1.5, 180f, 0f));
+        player.sendTitle(ChatColor.DARK_PURPLE + "THE OBSERVER'S ARCHIVE", ChatColor.GRAY + "The final memory is waiting", 10, 55, 15);
+        player.sendMessage(ChatColor.LIGHT_PURPLE + "Follow the bridge into the archive and right-click the glowing amethyst core.");
+    }
+
+    private void startObserverCutscene(Player player) {
+        plugin.getConfig().set("story.observer-cutscene-started", true);
+        plugin.saveConfig();
+        World world = player.getWorld();
+        Location core = new Location(world, 55.5, 88, -4.5);
+        player.closeInventory();
+        player.sendMessage(ChatColor.DARK_PURPLE + "The archive awakens...");
+        new BukkitRunnable() {
+            private int step = 0;
+            @Override public void run() {
+                if (!player.isOnline() || !player.getWorld().getName().equals(WORLD_NAME)) {
+                    cancel();
+                    return;
+                }
+                switch (step) {
+                    case 0 -> {
+                        player.playSound(core, Sound.BLOCK_BEACON_ACTIVATE, 1.2f, 0.6f);
+                        world.spawnParticle(Particle.REVERSE_PORTAL, core, 160, 2.5, 2.5, 2.5, 0.08);
+                        player.sendTitle(ChatColor.DARK_PURPLE + "THE OBSERVER", ChatColor.LIGHT_PURPLE + "So... you found my archive.", 5, 55, 15);
+                    }
+                    case 1 -> {
+                        player.playSound(core, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 0.65f);
+                        player.sendTitle(ChatColor.LIGHT_PURPLE + "OBSERVER", ChatColor.WHITE + "You recovered the three memories.", 5, 55, 15);
+                        player.sendMessage(ChatColor.GRAY + "Origin. Time. The End. Three pieces of a world I tried to leave behind.");
+                    }
+                    case 2 -> {
+                        world.spawnParticle(Particle.END_ROD, core, 100, 3, 2, 3, 0.06);
+                        player.playSound(core, Sound.BLOCK_RESPAWN_ANCHOR_CHARGE, 1f, 0.7f);
+                        player.sendTitle(ChatColor.LIGHT_PURPLE + "OBSERVER", ChatColor.WHITE + "I did not destroy your timeline...", 5, 60, 15);
+                    }
+                    case 3 -> {
+                        world.spawnParticle(Particle.PORTAL, core, 220, 4, 3, 4, 0.12);
+                        player.playSound(core, Sound.ENTITY_ENDERMAN_STARE, 1f, 0.55f);
+                        player.sendTitle(ChatColor.DARK_PURPLE + "THE TRUTH", ChatColor.LIGHT_PURPLE + "I replaced it.", 5, 80, 20);
+                    }
+                    case 4 -> {
+                        player.playSound(core, Sound.BLOCK_END_PORTAL_SPAWN, 0.8f, 0.65f);
+                        player.sendTitle(ChatColor.WHITE + "THE ORIGINAL TIMELINE", ChatColor.GRAY + "Still exists beyond the fracture.", 5, 70, 20);
+                    }
+                    case 5 -> {
+                        player.sendTitle(ChatColor.GOLD + "ARCHIVE COMPLETE", ChatColor.LIGHT_PURPLE + "A signal remains... far beyond this place.", 5, 80, 20);
+                        player.sendMessage(ChatColor.GOLD + "✦ THE OBSERVER'S RECORD IS COMPLETE ✦");
+                        player.sendMessage(ChatColor.GRAY + "A new signal has appeared beyond the fracture.");
+                        plugin.getConfig().set("story.observer-cutscene-complete", true);
+                        plugin.getConfig().set("story.observer-revealed", true);
+                        plugin.saveConfig();
+                    }
+                    case 6 -> {
+                        cancel();
+                        return;
+                    }
+                }
+                step++;
+            }
+        }.runTaskTimer(plugin, 0L, 60L);
     }
 
     @EventHandler
@@ -173,15 +270,33 @@ public final class ShatteredTimelineStory implements Listener {
         buildMemorySite(world, 24, 79, -12, Material.POLISHED_BLACKSTONE_BRICKS);
         buildMemorySite(world, 0, 79, 28, Material.END_STONE_BRICKS);
 
-        // Observer's silent archive at the far edge.
+        // Bridge and platform leading to the Observer's Archive.
+        for (int x = 39; x <= 47; x++) {
+            for (int z = -8; z <= -2; z++) {
+                world.getBlockAt(x, 78, z).setType(Material.DEEPSLATE_BRICKS, false);
+            }
+        }
+        for (int x = 47; x <= 63; x++) {
+            for (int z = -13; z <= 3; z++) {
+                world.getBlockAt(x, 78, z).setType(Material.POLISHED_BLACKSTONE_BRICKS, false);
+            }
+        }
+        // Observer's silent archive at the far edge, with an open southern entrance.
         for (int x = -7; x <= 7; x++) {
             for (int z = -7; z <= 7; z++) {
                 if (Math.abs(x) == 7 || Math.abs(z) == 7) {
+                    boolean doorway = z == 7 && Math.abs(x) <= 2;
+                    if (doorway) continue;
                     for (int y = 79; y <= 86; y++) {
                         world.getBlockAt(x + 55, y, z - 5).setType(Material.DEEPSLATE_BRICKS, false);
                     }
                 }
             }
+        }
+        // Entrance pillars and the archive's suspended memory core.
+        for (int y = 79; y <= 85; y++) {
+            world.getBlockAt(52, y, 2).setType(Material.CRYING_OBSIDIAN, false);
+            world.getBlockAt(58, y, 2).setType(Material.CRYING_OBSIDIAN, false);
         }
         world.getBlockAt(55, 87, -5).setType(Material.AMETHYST_BLOCK, false);
         world.spawnParticle(Particle.REVERSE_PORTAL, new Location(world, 0.5, 82, 0.5), 120, 4, 2, 4, 0.08);
