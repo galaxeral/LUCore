@@ -16,17 +16,66 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - name: Inspect NEVEREND pack layout
-        run: |
-          echo "=== NEVEREND archive ==="
-          unzip -l NEVEREND.zip
-          echo "=== Uploaded base pack ==="
-          unzip -l "LU-Resource-Pack-1.0.0 (1).zip"
       - name: Build against real Paper API
         run: mvn --batch-mode --no-transfer-progress clean package
-      - name: Upload plugin JAR
+      - name: Assemble dragon-only resource pack
+        run: |
+          python3 - <<'PY'
+          from zipfile import ZipFile, ZIP_DEFLATED
+          from pathlib import Path
+          import json
+
+          allowed_prefixes = (
+              "assets/minecraft/textures/entity/dragon/",
+              "assets/minecraft/textures/entity/end_crystal/",
+          )
+          allowed_files = {
+              "assets/minecraft/textures/block/dragon_egg.png",
+              "assets/minecraft/textures/item/dragon_egg.png",
+              "assets/minecraft/textures/item/end_crystal.png",
+              "assets/minecraft/textures/item/dragon_breath.png",
+              "assets/minecraft/models/block/dragon_egg.json",
+              "assets/minecraft/models/item/dragon_head.json",
+              "assets/minecraft/models/item/dragon_head2.json",
+          }
+          out = Path("target/LU-Dragon-Visuals")
+          out.mkdir(parents=True, exist_ok=True)
+          copied = []
+          with ZipFile("NEVEREND.zip") as src:
+              for info in src.infolist():
+                  name = info.filename
+                  if info.is_dir() or name.startswith("__MACOSX/") or ".DS_Store" in name:
+                      continue
+                  if name in allowed_files or name.startswith(allowed_prefixes):
+                      dest = out / name
+                      dest.parent.mkdir(parents=True, exist_ok=True)
+                      dest.write_bytes(src.read(name))
+                      copied.append(name)
+          if not copied:
+              raise SystemExit("No approved dragon visual assets were found.")
+          (out / "pack.mcmeta").write_text(json.dumps({
+              "pack": {
+                  "description": "Liminal Universe - Dragon Visuals",
+                  "min_format": 75,
+                  "max_format": 75
+              }
+          }, indent=2) + "\\n", encoding="utf-8")
+          with ZipFile("target/LU-Dragon-Visuals-1.0.0.zip", "w", ZIP_DEFLATED) as pack:
+              for file in out.rglob("*"):
+                  if file.is_file():
+                      pack.write(file, file.relative_to(out).as_posix())
+          print("Included dragon-only assets:")
+          print("\\n".join(sorted(copied)))
+          PY
+      - name: Upload dragon resource pack
         uses: actions/upload-artifact@v4
         with:
-          name: LUCore-1.0.0
+          name: LU-Dragon-Visuals-1.0.0
+          path: target/LU-Dragon-Visuals-1.0.0.zip
+          if-no-files-found: error
+      - name: Upload plugin build for internal validation
+        uses: actions/upload-artifact@v4
+        with:
+          name: LUCore-build-validation
           path: target/lu-core-1.0.0.jar
           if-no-files-found: error
