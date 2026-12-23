@@ -79,7 +79,7 @@ public final class ShatteredTimelineStory implements Listener {
         if (!world.getName().equals(WORLD_NAME)) return;
         if (!plugin.getConfig().getBoolean("story.shattered-timeline-unlocked")) return;
 
-        int[][] anchors = {{-24, 82, -12}, {24, 88, -12}, {0, 94, 28}};
+        int[][] anchors = {{-24, 79, -12}, {24, 79, -12}, {0, 79, 28}};
         for (int i = 0; i < anchors.length; i++) {
             int[] a = anchors[i];
             if (event.getClickedBlock().getX() != a[0] ||
@@ -162,13 +162,13 @@ public final class ShatteredTimelineStory implements Listener {
             world.getBlockAt(x, 96, 0).setType(Material.AMETHYST_BLOCK, false);
             world.getBlockAt(x, 90, 0).setType(Material.CRYING_OBSIDIAN, false);
         }
-        world.getBlockAt(0, 91, 0).setType(Material.CLOCK, false);
+        world.getBlockAt(0, 91, 0).setType(Material.LODESTONE, false);
         world.getBlockAt(0, 92, 0).setType(Material.BEACON, false);
 
         // Three memory sites, each framed by a distinct ruin.
-        buildMemorySite(world, -24, 82, -12, Material.MOSSY_STONE_BRICKS);
-        buildMemorySite(world, 24, 88, -12, Material.POLISHED_BLACKSTONE_BRICKS);
-        buildMemorySite(world, 0, 94, 28, Material.END_STONE_BRICKS);
+        buildMemorySite(world, -24, 79, -12, Material.MOSSY_STONE_BRICKS);
+        buildMemorySite(world, 24, 79, -12, Material.POLISHED_BLACKSTONE_BRICKS);
+        buildMemorySite(world, 0, 79, 28, Material.END_STONE_BRICKS);
 
         // Observer's silent archive at the far edge.
         for (int x = -7; x <= 7; x++) {
