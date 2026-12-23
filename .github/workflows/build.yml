@@ -27,6 +27,7 @@ jobs:
 
           allowed_prefixes = (
               "assets/minecraft/textures/entity/dragon/",
+              "assets/minecraft/textures/entity/enderdragon/",
               "assets/minecraft/textures/entity/end_crystal/",
           )
           allowed_files = {
