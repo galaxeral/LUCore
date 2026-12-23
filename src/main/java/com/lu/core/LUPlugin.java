@@ -33,6 +33,7 @@ public final class LUPlugin extends JavaPlugin implements Listener {
     private boolean bossAlive = false;
     private EnderDragon liminalDragon;
     private World bossWorld;
+    private ShatteredTimelineStory shatteredTimeline;
 
     private static final String BOSS_WORLD = "lu_liminal_realm";
     private static final int WEAPON_MODEL = 770001;
@@ -42,6 +43,8 @@ public final class LUPlugin extends JavaPlugin implements Listener {
         weaponKey = new NamespacedKey(this, "one_of_one_liminal_universe");
         slashKey = new NamespacedKey(this, "rift_slash_projectile");
         getServer().getPluginManager().registerEvents(this, this);
+        shatteredTimeline = new ShatteredTimelineStory(this);
+        getServer().getPluginManager().registerEvents(shatteredTimeline, this);
         Objects.requireNonNull(getCommand("lu")).setExecutor(this);
         Objects.requireNonNull(getCommand("luweapon")).setExecutor(this);
         getLogger().info("LU Core enabled. Dragon progression and one-of-one weapon system loaded.");
@@ -53,6 +56,19 @@ public final class LUPlugin extends JavaPlugin implements Listener {
 
     @Override public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (command.getName().equalsIgnoreCase("lu")) {
+            if (args.length > 0 && args[0].equalsIgnoreCase("story")) {
+                if (args.length == 1 || args[1].equalsIgnoreCase("journal")) {
+                    shatteredTimeline.showJournal(sender);
+                    return true;
+                }
+                if (args[1].equalsIgnoreCase("enter")) {
+                    if (!(sender instanceof Player player)) { sender.sendMessage("Players only."); return true; }
+                    shatteredTimeline.enter(player);
+                    return true;
+                }
+                sender.sendMessage(ChatColor.GRAY + "Usage: /lu story [journal|enter]");
+                return true;
+            }
             if (args.length == 0 || args[0].equalsIgnoreCase("status")) {
                 sender.sendMessage(ChatColor.LIGHT_PURPLE + "[LU] " + ChatColor.WHITE + "First dragon: " + (getConfig().getBoolean("progress.first-dragon-defeated") ? ChatColor.GREEN + "defeated" : ChatColor.RED + "not defeated"));
                 sender.sendMessage(ChatColor.LIGHT_PURPLE + "[LU] " + ChatColor.WHITE + "Liminal Dragon: " + (getConfig().getBoolean("progress.liminal-dragon-defeated") ? ChatColor.GREEN + "defeated" : bossAlive ? ChatColor.GOLD + "alive" : ChatColor.RED + "locked / not started"));
@@ -163,10 +179,13 @@ public final class LUPlugin extends JavaPlugin implements Listener {
             Bukkit.broadcastMessage(ChatColor.WHITE + "The Liminal Universe altar recipe is unlocked.");
             return;
         }
-        if (dragon.getWorld().getEnvironment() == World.Environment.THE_END && !getConfig().getBoolean("progress.first-dragon-defeated")) {
-            getConfig().set("progress.first-dragon-defeated", true);
-            saveConfig();
-            Bukkit.broadcastMessage(ChatColor.LIGHT_PURPLE + "[LU] " + ChatColor.WHITE + "The first seal has broken. A second reality awaits.");
+        if (dragon.getWorld().getEnvironment() == World.Environment.THE_END) {
+            shatteredTimeline.recordVanillaDragonDeath(dragon);
+            if (!getConfig().getBoolean("progress.first-dragon-defeated")) {
+                getConfig().set("progress.first-dragon-defeated", true);
+                saveConfig();
+                Bukkit.broadcastMessage(ChatColor.LIGHT_PURPLE + "[LU] " + ChatColor.WHITE + "The first seal has broken. A second reality awaits.");
+            }
         }
     }
 
