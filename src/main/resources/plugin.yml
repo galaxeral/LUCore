@@ -1,5 +1,5 @@
 name: LUCore
-version: 2.0.2
+version: 2.0.3
 main: com.lu.core.LUPlugin
 api-version: '1.21'
 author: LU
