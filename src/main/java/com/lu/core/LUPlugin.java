@@ -17,6 +17,11 @@ import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.util.Vector;
+import org.bukkit.attribute.Attribute;
+import org.bukkit.attribute.AttributeModifier;
+import org.bukkit.inventory.EquipmentSlotGroup;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 
 import java.util.*;
 
@@ -83,7 +88,22 @@ public final class LUPlugin extends JavaPlugin implements Listener {
                 sender.sendMessage(ChatColor.GRAY + "32 Amethyst Shards, 4 End Crystals, 1 Heart of the Sea.");
                 return true;
             }
+            if (args[0].equalsIgnoreCase("start")) {
+                if (!(sender instanceof Player player)) { sender.sendMessage("Players only."); return true; }
+                if (!player.hasPermission("lu.admin")) { player.sendMessage(ChatColor.RED + "No permission."); return true; }
+                startLiminalDragon(player);
+                return true;
+            }
+            if (args[0].equalsIgnoreCase("ability")) {
+                if (!(sender instanceof Player player)) { sender.sendMessage("Players only."); return true; }
+                if (args.length < 2) { player.sendMessage(ChatColor.GRAY + "Usage: /luweapon ability <1-10>"); return true; }
+                int ability;
+                try { ability = Integer.parseInt(args[1]); } catch (NumberFormatException ex) { player.sendMessage(ChatColor.RED + "Choose an ability from 1 to 10."); return true; }
+                useUnlockedAbility(player, ability);
+                return true;
+            }
             if (args[0].equalsIgnoreCase("give") && sender.hasPermission("lu.admin") && sender instanceof Player player) {
+                if (!getConfig().getBoolean("progress.liminal-dragon-defeated")) { player.sendMessage(ChatColor.RED + "Defeat the Liminal Dragon before claiming the weapon."); return true; }
                 if (getConfig().getBoolean("weapon.exists")) { player.sendMessage(ChatColor.RED + "The one-of-one weapon already exists."); return true; }
                 giveWeapon(player);
                 return true;
@@ -93,7 +113,7 @@ public final class LUPlugin extends JavaPlugin implements Listener {
                 sender.sendMessage(ChatColor.LIGHT_PURPLE + "[LU] Recorded holder: " + owner + ". Check inventories and dropped items manually if offline.");
                 return true;
             }
-            sender.sendMessage(ChatColor.GRAY + "Usage: /luweapon status | recipe | locate | give");
+            sender.sendMessage(ChatColor.GRAY + "Usage: /luweapon status | recipe | locate | give | start | ability <1-10>");
             return true;
         }
         return false;
@@ -102,13 +122,18 @@ public final class LUPlugin extends JavaPlugin implements Listener {
     @EventHandler public void onDragonDeath(EntityDeathEvent event) {
         if (!(event.getEntity() instanceof EnderDragon dragon)) return;
         if (dragon.getWorld().getName().equals(BOSS_WORLD)) {
-            if (getConfig().getBoolean("progress.liminal-dragon-defeated")) return;
+            int kills = getConfig().getInt("progress.liminal-dragon-kills", 0) + 1;
+            int unlocked = Math.min(10, kills);
+            getConfig().set("progress.liminal-dragon-kills", kills);
+            getConfig().set("progress.unlocked-abilities", unlocked);
             getConfig().set("progress.liminal-dragon-defeated", true);
             getConfig().set("weapon.recipe-unlocked", true);
             saveConfig();
             bossAlive = false;
             Bukkit.broadcastMessage(ChatColor.LIGHT_PURPLE + "✦ THE LIMINAL DRAGON HAS FALLEN ✦");
-            Bukkit.broadcastMessage(ChatColor.WHITE + "The Liminal Universe altar recipe is now unlocked.");
+            Bukkit.broadcastMessage(ChatColor.WHITE + "Liminal Dragon defeats: " + kills + " | Abilities unlocked: " + unlocked + "/10");
+            if (unlocked > 0) Bukkit.broadcastMessage(ChatColor.LIGHT_PURPLE + "New ability unlocked: " + abilityName(unlocked) + " — /luweapon ability " + unlocked);
+            Bukkit.broadcastMessage(ChatColor.WHITE + "The Liminal Universe altar recipe is unlocked.");
             return;
         }
         if (dragon.getWorld().getEnvironment() == World.Environment.THE_END && !getConfig().getBoolean("progress.first-dragon-defeated")) {
@@ -119,7 +144,6 @@ public final class LUPlugin extends JavaPlugin implements Listener {
     }
 
     private void startLiminalDragon(Player starter) {
-        if (getConfig().getBoolean("progress.liminal-dragon-defeated")) { starter.sendMessage(ChatColor.GREEN + "The Liminal Dragon has already been defeated."); return; }
         if (bossAlive) { starter.sendMessage(ChatColor.RED + "The Liminal Dragon is already active."); return; }
         bossWorld = Bukkit.getWorld(BOSS_WORLD);
         if (bossWorld == null) {
@@ -214,6 +238,104 @@ public final class LUPlugin extends JavaPlugin implements Listener {
         if (cooldowns.getOrDefault(UUID.nameUUIDFromBytes(k.getBytes()),0L)>now) { p.sendActionBar(ChatColor.LIGHT_PURPLE+"Rift stabilizing..."); return false; }
         cooldowns.put(UUID.nameUUIDFromBytes(k.getBytes()),now+ms); return true;
     }
+    private String abilityName(int id) {
+        return switch (id) {
+            case 1 -> "Rift Slash";
+            case 2 -> "Voidstep";
+            case 3 -> "Reality Break";
+            case 4 -> "Universe Collapse";
+            case 5 -> "Gravity Well";
+            case 6 -> "Phase Shield";
+            case 7 -> "Starfall";
+            case 8 -> "Time Fracture";
+            case 9 -> "Singularity";
+            case 10 -> "Liminal Surge";
+            default -> "Unknown";
+        };
+    }
+
+    private void useUnlockedAbility(Player p, int id) {
+        int unlocked = getConfig().getInt("progress.unlocked-abilities", 0);
+        if (id < 1 || id > 10) { p.sendMessage(ChatColor.RED + "Choose an ability from 1 to 10."); return; }
+        if (id > unlocked) { p.sendMessage(ChatColor.RED + "That ability is locked. Unlocked: " + unlocked + "/10."); return; }
+        switch (id) {
+            case 1 -> riftSlash(p);
+            case 2 -> voidstep(p);
+            case 3 -> realityBreak(p);
+            case 4 -> universeCollapse(p);
+            case 5 -> gravityWell(p);
+            case 6 -> phaseShield(p);
+            case 7 -> starfall(p);
+            case 8 -> timeFracture(p);
+            case 9 -> singularity(p);
+            case 10 -> liminalSurge(p);
+        }
+    }
+
+    private Location abilityTarget(Player p, int range) {
+        Block target = p.getTargetBlockExact(range);
+        return target == null ? p.getLocation().add(p.getLocation().getDirection().multiply(Math.min(8, range))) : target.getLocation().add(0.5, 1, 0.5);
+    }
+
+    private void gravityWell(Player p) {
+        if (!ready(p, "gravity", 18000)) return;
+        Location c = abilityTarget(p, 18);
+        p.getWorld().spawnParticle(Particle.REVERSE_PORTAL, c, 220, 3, 2, 3, 0.15);
+        for (Entity e : p.getWorld().getNearbyEntities(c, 8, 6, 8)) if (e instanceof LivingEntity le && e != p) {
+            Vector pull = c.toVector().subtract(e.getLocation().toVector()).normalize().multiply(0.8);
+            e.setVelocity(pull); le.damage(5, p);
+        }
+        p.playSound(c, Sound.BLOCK_BEACON_DEACTIVATE, 1f, 0.6f);
+    }
+
+    private void phaseShield(Player p) {
+        if (!ready(p, "shield", 30000)) return;
+        p.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 20 * 6, 2, false, true, true));
+        p.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, 20 * 6, 0, false, false, true));
+        p.getWorld().spawnParticle(Particle.END_ROD, p.getLocation().add(0, 1, 0), 90, 1, 1, 1, 0.08);
+        p.playSound(p.getLocation(), Sound.ITEM_TOTEM_USE, 0.8f, 1.5f);
+    }
+
+    private void starfall(Player p) {
+        if (!ready(p, "starfall", 25000)) return;
+        Location c = abilityTarget(p, 24);
+        p.getWorld().spawnParticle(Particle.FIREWORK, c.clone().add(0, 8, 0), 120, 3, 4, 3, 0.08);
+        p.getWorld().strikeLightningEffect(c);
+        for (Entity e : p.getWorld().getNearbyEntities(c, 5, 4, 5)) if (e instanceof LivingEntity le && e != p) le.damage(12, p);
+        p.playSound(c, Sound.ENTITY_GENERIC_EXPLODE, 1f, 0.7f);
+    }
+
+    private void timeFracture(Player p) {
+        if (!ready(p, "timefracture", 30000)) return;
+        Location c = abilityTarget(p, 20);
+        p.getWorld().spawnParticle(Particle.PORTAL, c, 180, 4, 2, 4, 0.1);
+        for (Entity e : p.getWorld().getNearbyEntities(c, 7, 5, 7)) if (e instanceof LivingEntity le && e != p) {
+            le.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 20 * 5, 3, false, true, true));
+            le.addPotionEffect(new PotionEffect(PotionEffectType.WEAKNESS, 20 * 5, 1, false, true, true));
+        }
+        p.playSound(c, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 1f, 0.5f);
+    }
+
+    private void singularity(Player p) {
+        if (!ready(p, "singularity", 45000)) return;
+        Location c = abilityTarget(p, 24);
+        p.getWorld().spawnParticle(Particle.DRAGON_BREATH, c, 350, 2, 2, 2, 0.04);
+        for (Entity e : p.getWorld().getNearbyEntities(c, 10, 7, 10)) if (e instanceof LivingEntity le && e != p) {
+            e.setVelocity(c.toVector().subtract(e.getLocation().toVector()).normalize().multiply(1.1));
+            le.damage(14, p);
+        }
+        p.playSound(c, Sound.ENTITY_ENDERMAN_STARE, 1f, 0.5f);
+    }
+
+    private void liminalSurge(Player p) {
+        if (!ready(p, "surge", 60000)) return;
+        p.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 20 * 10, 2, false, true, true));
+        p.addPotionEffect(new PotionEffect(PotionEffectType.STRENGTH, 20 * 10, 1, false, true, true));
+        p.addPotionEffect(new PotionEffect(PotionEffectType.RESISTANCE, 20 * 10, 1, false, true, true));
+        p.getWorld().spawnParticle(Particle.REVERSE_PORTAL, p.getLocation(), 180, 1, 1, 1, 0.15);
+        p.playSound(p.getLocation(), Sound.ENTITY_ENDER_DRAGON_GROWL, 0.7f, 1.6f);
+    }
+
     private void riftSlash(Player p) {
         if (!ready(p,"slash",1800)) return;
         Location start=p.getEyeLocation(); Vector dir=start.getDirection().normalize();
@@ -260,6 +382,7 @@ public final class LUPlugin extends JavaPlugin implements Listener {
         meta.setDisplayName(ChatColor.DARK_PURPLE+"✦ "+ChatColor.LIGHT_PURPLE+"Liminal Universe "+ChatColor.DARK_PURPLE+"✦");
         meta.setLore(List.of(ChatColor.GRAY+"One of one",ChatColor.LIGHT_PURPLE+"Right click: Rift Slash",ChatColor.LIGHT_PURPLE+"Shift + right click: Voidstep",ChatColor.LIGHT_PURPLE+"Left click: Reality Break",ChatColor.LIGHT_PURPLE+"Shift + left click: Universe Collapse"));
         meta.setUnbreakable(true);
+        meta.addAttributeModifier(Attribute.ATTACK_DAMAGE, new AttributeModifier(new NamespacedKey(this, "lu_attack_damage"), 1.0, AttributeModifier.Operation.ADD_NUMBER, EquipmentSlotGroup.MAINHAND));
         meta.setCustomModelData(WEAPON_MODEL);
         meta.getPersistentDataContainer().set(weaponKey,PersistentDataType.BYTE,(byte)1);
         sword.setItemMeta(meta); return sword;
