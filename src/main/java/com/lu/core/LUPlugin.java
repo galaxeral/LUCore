@@ -47,7 +47,12 @@ public final class LUPlugin extends JavaPlugin implements Listener {
                     shatteredTimeline.enter(player);
                     return true;
                 }
-                sender.sendMessage(ChatColor.GRAY + "Usage: /lu story [journal|enter]");
+                if (args[1].equalsIgnoreCase("archive")) {
+                    if (!(sender instanceof Player player)) { sender.sendMessage("Players only."); return true; }
+                    shatteredTimeline.enterArchive(player);
+                    return true;
+                }
+                sender.sendMessage(ChatColor.GRAY + "Usage: /lu story [journal|enter|archive]");
                 return true;
             }
             if (args.length == 0 || args[0].equalsIgnoreCase("status")) {
@@ -62,7 +67,7 @@ public final class LUPlugin extends JavaPlugin implements Listener {
                 startLiminalDragon(player);
                 return true;
             }
-            sender.sendMessage(ChatColor.GRAY + "Usage: /lu status | /lu dragon start | /lu story [journal|enter]");
+            sender.sendMessage(ChatColor.GRAY + "Usage: /lu status | /lu dragon start | /lu story [journal|enter|archive]");
             return true;
         }
 
