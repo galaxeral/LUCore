@@ -227,6 +227,12 @@ public final class ShatteredTimelineStory implements Listener {
             plugin.getConfig().set("story.shattered-world-built", true);
             plugin.saveConfig();
         }
+        // Apply the archive upgrade separately so existing Shattered Timeline worlds receive it too.
+        if (!plugin.getConfig().getBoolean("story.observer-archive-built")) {
+            buildArchive(world);
+            plugin.getConfig().set("story.observer-archive-built", true);
+            plugin.saveConfig();
+        }
         return world;
     }
 
@@ -301,6 +307,37 @@ public final class ShatteredTimelineStory implements Listener {
         world.getBlockAt(55, 80, -5).setType(Material.AMETHYST_BLOCK, false);
         world.getBlockAt(55, 81, -5).setType(Material.END_ROD, false);
         world.spawnParticle(Particle.REVERSE_PORTAL, new Location(world, 0.5, 82, 0.5), 120, 4, 2, 4, 0.08);
+    }
+
+    private void buildArchive(World world) {
+        for (int x = 39; x <= 47; x++) {
+            for (int z = -8; z <= -2; z++) {
+                world.getBlockAt(x, 78, z).setType(Material.DEEPSLATE_BRICKS, false);
+            }
+        }
+        for (int x = 47; x <= 63; x++) {
+            for (int z = -13; z <= 3; z++) {
+                world.getBlockAt(x, 78, z).setType(Material.POLISHED_BLACKSTONE_BRICKS, false);
+            }
+        }
+        for (int x = -7; x <= 7; x++) {
+            for (int z = -7; z <= 7; z++) {
+                if (Math.abs(x) == 7 || Math.abs(z) == 7) {
+                    boolean doorway = z == 7 && Math.abs(x) <= 2;
+                    if (doorway) continue;
+                    for (int y = 79; y <= 86; y++) {
+                        world.getBlockAt(x + 55, y, z - 5).setType(Material.DEEPSLATE_BRICKS, false);
+                    }
+                }
+            }
+        }
+        for (int y = 79; y <= 85; y++) {
+            world.getBlockAt(52, y, 2).setType(Material.CRYING_OBSIDIAN, false);
+            world.getBlockAt(58, y, 2).setType(Material.CRYING_OBSIDIAN, false);
+        }
+        world.getBlockAt(55, 80, -5).setType(Material.AMETHYST_BLOCK, false);
+        world.getBlockAt(55, 81, -5).setType(Material.END_ROD, false);
+        world.spawnParticle(Particle.REVERSE_PORTAL, new Location(world, 55.5, 82, -4.5), 90, 2, 2, 2, 0.06);
     }
 
     private void buildMemorySite(World world, int x, int y, int z, Material brick) {
