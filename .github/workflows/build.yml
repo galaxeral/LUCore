@@ -16,6 +16,12 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+      - name: Inspect NEVEREND pack layout
+        run: |
+          echo "=== NEVEREND archive ==="
+          unzip -l NEVEREND.zip
+          echo "=== Uploaded base pack ==="
+          unzip -l "LU-Resource-Pack-1.0.0 (1).zip"
       - name: Build against real Paper API
         run: mvn --batch-mode --no-transfer-progress clean package
       - name: Upload plugin JAR
