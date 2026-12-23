@@ -1,19 +1,14 @@
 name: LUCore
-version: 2.0.1
+version: 2.0.2
 main: com.lu.core.LUPlugin
 api-version: '1.21'
 author: LU
-description: Liminal Universe progression, dragon encounter, and weapon system.
+description: Liminal Universe progression, dragon encounter, and story systems.
 commands:
   lu:
     description: LU progression and administration commands.
-    usage: /lu <status|dragon start|altar>
+    usage: /lu <status|dragon start|story>
     permission: lu.use
-    permission-message: You do not have permission to use this command.
-  luweapon:
-    description: Liminal Universe weapon commands.
-    usage: /luweapon <status|recipe|locate|give>
-    permission: luweapon.use
     permission-message: You do not have permission to use this command.
 permissions:
   lu.use:
@@ -22,6 +17,3 @@ permissions:
   lu.admin:
     description: Allows LU administration commands.
     default: op
-  luweapon.use:
-    description: Allows use of Liminal Universe weapon commands.
-    default: true
