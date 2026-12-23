@@ -81,7 +81,7 @@ public final class ShatteredTimelineStory implements Listener {
         Player player = event.getPlayer();
         Block clicked = event.getClickedBlock();
         if (!clicked.getWorld().getName().equals(WORLD_NAME)) return;
-        if (clicked.getX() != 55 || clicked.getY() != 87 || clicked.getZ() != -5) return;
+        if (clicked.getX() != 55 || clicked.getY() != 80 || clicked.getZ() != -5) return;
         event.setCancelled(true);
         if (plugin.getConfig().getInt("story.memories-found", 0) < 3) {
             player.sendMessage(ChatColor.RED + "The archive is sealed. Recover all three memories first.");
@@ -118,7 +118,7 @@ public final class ShatteredTimelineStory implements Listener {
         plugin.getConfig().set("story.observer-cutscene-started", true);
         plugin.saveConfig();
         World world = player.getWorld();
-        Location core = new Location(world, 55.5, 88, -4.5);
+        Location core = new Location(world, 55.5, 81, -4.5);
         player.closeInventory();
         player.sendMessage(ChatColor.DARK_PURPLE + "The archive awakens...");
         new BukkitRunnable() {
@@ -298,7 +298,8 @@ public final class ShatteredTimelineStory implements Listener {
             world.getBlockAt(52, y, 2).setType(Material.CRYING_OBSIDIAN, false);
             world.getBlockAt(58, y, 2).setType(Material.CRYING_OBSIDIAN, false);
         }
-        world.getBlockAt(55, 87, -5).setType(Material.AMETHYST_BLOCK, false);
+        world.getBlockAt(55, 80, -5).setType(Material.AMETHYST_BLOCK, false);
+        world.getBlockAt(55, 81, -5).setType(Material.END_ROD, false);
         world.spawnParticle(Particle.REVERSE_PORTAL, new Location(world, 0.5, 82, 0.5), 120, 4, 2, 4, 0.08);
     }
 
