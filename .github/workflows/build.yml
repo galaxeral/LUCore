@@ -67,6 +67,19 @@ jobs:
           print("Included dragon-only assets:")
           print("\\n".join(sorted(copied)))
           PY
+      - name: Add resource-pack icon
+        run: |
+          curl -fL 'https://raw.githubusercontent.com/galaxeral/LUCore/main/336ce960-3b87-46d1-9b3f-0099f0f6736c%20(1).png' -o /tmp/lu-pack-icon.png
+          python3 - <<'PY'
+          from zipfile import ZipFile, ZIP_DEFLATED
+          from pathlib import Path
+          archive = Path("target/LU-Dragon-Visuals-1.0.0.zip")
+          with ZipFile(archive, "a", ZIP_DEFLATED) as pack:
+              pack.write("/tmp/lu-pack-icon.png", "pack.png")
+          with ZipFile(archive) as pack:
+              assert "pack.png" in pack.namelist()
+          print("Added pack.png to resource-pack root")
+          PY
       - name: Upload dragon resource pack
         uses: actions/upload-artifact@v4
         with:
