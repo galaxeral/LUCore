@@ -192,29 +192,149 @@ public final class LUPlugin extends JavaPlugin implements Listener {
         bossAlive = true;
         Bukkit.broadcastMessage(ChatColor.DARK_PURPLE + "A rift tears open. THE LIMINAL DRAGON has awakened.");
         runBossPulse();
+        runRealmAtmosphere();
     }
 
     private void buildArena(World w) {
+        // A separate, self-contained arena. The main End is never modified.
         w.setTime(18000);
         w.setStorm(true);
         w.setThundering(true);
+        w.setWeatherDuration(20 * 60 * 20);
+        w.setThunderDuration(20 * 60 * 20);
+        w.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, false);
+        w.setGameRule(GameRule.DO_WEATHER_CYCLE, false);
+        w.setGameRule(GameRule.DO_MOB_SPAWNING, false);
+        w.setGameRule(GameRule.DO_FIRE_TICK, false);
         w.setSpawnLocation(0, 82, 18);
-        for (int x=-42; x<=42; x++) for (int z=-42; z<=42; z++) {
-            double d = Math.sqrt(x*x + z*z);
-            if (d <= 39) {
-                Material floor = d > 34 ? Material.CRYING_OBSIDIAN : ((x+z)%7==0 ? Material.AMETHYST_BLOCK : Material.END_STONE_BRICKS);
+
+        // Main circular platform with concentric rings and a fractured outer rim.
+        for (int x = -48; x <= 48; x++) {
+            for (int z = -48; z <= 48; z++) {
+                double d = Math.sqrt(x * x + z * z);
+                if (d > 43) continue;
+                Material floor;
+                if (d > 39) floor = ((x * 3 + z) & 3) == 0 ? Material.CRYING_OBSIDIAN : Material.OBSIDIAN;
+                else if (d > 34) floor = ((x + z) & 3) == 0 ? Material.PURPLE_GLAZED_TERRACOTTA : Material.POLISHED_BLACKSTONE;
+                else if (d > 22) floor = ((x - z) & 7) == 0 ? Material.AMETHYST_BLOCK : Material.END_STONE_BRICKS;
+                else floor = ((x * x + z * z) % 13 == 0) ? Material.PURPUR_BLOCK : Material.POLISHED_BLACKSTONE_BRICKS;
                 w.getBlockAt(x, 70, z).setType(floor, false);
                 w.getBlockAt(x, 71, z).setType(Material.AIR, false);
                 w.getBlockAt(x, 72, z).setType(Material.AIR, false);
+                if (d > 37 && ((x + z) & 3) == 0) {
+                    w.getBlockAt(x, 69, z).setType(Material.CRYING_OBSIDIAN, false);
+                }
             }
         }
-        for (int i=0;i<8;i++) {
-            double a = Math.PI*2*i/8.0;
-            int x=(int)Math.round(Math.cos(a)*25), z=(int)Math.round(Math.sin(a)*25);
-            for (int y=71;y<78;y++) w.getBlockAt(x,y,z).setType(y==77?Material.AMETHYST_BLOCK:Material.OBSIDIAN,false);
-            w.spawnParticle(Particle.PORTAL, x+0.5, 78, z+0.5, 50, 0.7, 1.5, 0.7, 0.05);
+
+        // Raised central dais, concentric markings, and a luminous rift core.
+        for (int x = -9; x <= 9; x++) {
+            for (int z = -9; z <= 9; z++) {
+                double d = Math.sqrt(x * x + z * z);
+                if (d <= 8) {
+                    Material m = d > 6 ? Material.PURPUR_BLOCK :
+                            d > 3 ? Material.POLISHED_BLACKSTONE_BRICKS :
+                            Material.PURPLE_GLAZED_TERRACOTTA;
+                    w.getBlockAt(x, 71, z).setType(m, false);
+                }
+            }
         }
-        for (int x=-3;x<=3;x++) for (int z=-3;z<=3;z++) w.getBlockAt(x,71,z).setType(Material.PURPLE_GLAZED_TERRACOTTA,false);
+        w.getBlockAt(0, 72, 0).setType(Material.RESPAWN_ANCHOR, false);
+        w.getBlockAt(0, 69, 0).setType(Material.SEA_LANTERN, false);
+        for (int i = 0; i < 4; i++) {
+            double a = Math.PI * i / 2.0;
+            int x = (int) Math.round(Math.cos(a) * 5);
+            int z = (int) Math.round(Math.sin(a) * 5);
+            w.getBlockAt(x, 72, z).setType(Material.AMETHYST_BLOCK, false);
+            w.getBlockAt(x, 73, z).setType(Material.END_ROD, false);
+        }
+
+        // Twelve monumental pylons around the perimeter, each with a lit crown.
+        for (int i = 0; i < 12; i++) {
+            double a = Math.PI * 2.0 * i / 12.0;
+            int cx = (int) Math.round(Math.cos(a) * 31);
+            int cz = (int) Math.round(Math.sin(a) * 31);
+            int height = 9 + (i % 3) * 2;
+            for (int y = 71; y <= 71 + height; y++) {
+                for (int ox = -1; ox <= 1; ox++) {
+                    for (int oz = -1; oz <= 1; oz++) {
+                        boolean edge = Math.abs(ox) == 1 || Math.abs(oz) == 1;
+                        if (edge) w.getBlockAt(cx + ox, y, cz + oz)
+                                .setType(y == 71 + height ? Material.AMETHYST_BLOCK : Material.OBSIDIAN, false);
+                    }
+                }
+            }
+            w.getBlockAt(cx, 72 + height, cz).setType(Material.SEA_LANTERN, false);
+            w.getBlockAt(cx, 73 + height, cz).setType(Material.AMETHYST_BLOCK, false);
+            w.spawnParticle(Particle.PORTAL, cx + 0.5, 75 + height, cz + 0.5, 35, 0.8, 1.2, 0.8, 0.02);
+        }
+
+        // Four broken archways frame the cardinal approaches.
+        for (int side = 0; side < 4; side++) {
+            double a = Math.PI * side / 2.0;
+            int cx = (int) Math.round(Math.cos(a) * 39);
+            int cz = (int) Math.round(Math.sin(a) * 39);
+            for (int y = 71; y <= 79; y++) {
+                w.getBlockAt(cx, y, cz).setType(Material.CRYING_OBSIDIAN, false);
+                w.getBlockAt(cx + (int) Math.signum(-cz), y, cz + (int) Math.signum(cx))
+                        .setType(Material.OBSIDIAN, false);
+            }
+            for (int step = 0; step < 7; step++) {
+                int x = cx + (int) Math.round(Math.cos(a) * (step - 3));
+                int z = cz + (int) Math.round(Math.sin(a) * (step - 3));
+                w.getBlockAt(x, 80, z).setType(step == 3 ? Material.AMETHYST_BLOCK : Material.PURPUR_BLOCK, false);
+            }
+        }
+
+        // Floating fragments above the arena make the horizon feel fractured.
+        Random rng = new Random(77123L);
+        for (int i = 0; i < 28; i++) {
+            double a = rng.nextDouble() * Math.PI * 2.0;
+            int radius = 48 + rng.nextInt(17);
+            int cx = (int) Math.round(Math.cos(a) * radius);
+            int cz = (int) Math.round(Math.sin(a) * radius);
+            int y = 84 + rng.nextInt(22);
+            int size = 1 + rng.nextInt(3);
+            for (int ox = -size; ox <= size; ox++) {
+                for (int oz = -size; oz <= size; oz++) {
+                    if (ox * ox + oz * oz <= size * size && rng.nextBoolean()) {
+                        w.getBlockAt(cx + ox, y - Math.abs(ox) / 2 - Math.abs(oz) / 2, cz + oz)
+                                .setType(rng.nextBoolean() ? Material.END_STONE_BRICKS : Material.OBSIDIAN, false);
+                    }
+                }
+            }
+        }
+
+        // Safe arrival platform and a clear path toward the arena centre.
+        for (int x = -3; x <= 3; x++) {
+            for (int z = 14; z <= 22; z++) {
+                w.getBlockAt(x, 81, z).setType((Math.abs(x) == 3 || z == 14 || z == 22)
+                        ? Material.AMETHYST_BLOCK : Material.PURPUR_BLOCK, false);
+                w.getBlockAt(x, 82, z).setType(Material.AIR, false);
+                w.getBlockAt(x, 83, z).setType(Material.AIR, false);
+            }
+        }
+        for (int z = 8; z <= 13; z++) {
+            for (int x = -1; x <= 1; x++) w.getBlockAt(x, 70, z).setType(Material.PURPUR_BLOCK, false);
+        }
+        w.setStorm(true);
+        w.setThundering(true);
+    }
+
+    private void runRealmAtmosphere() {
+        Bukkit.getScheduler().runTaskTimer(this, () -> {
+            if (bossWorld == null || !bossWorld.getName().equals(BOSS_WORLD)) return;
+            Location core = new Location(bossWorld, 0.5, 73.2, 0.5);
+            bossWorld.spawnParticle(Particle.REVERSE_PORTAL, core, 22, 2.8, 0.25, 2.8, 0.025);
+            bossWorld.spawnParticle(Particle.END_ROD, core.clone().add(0, 1.5, 0), 5, 1.2, 0.6, 1.2, 0.01);
+            if (bossAlive && liminalDragon != null && liminalDragon.isValid()) {
+                Location dragon = liminalDragon.getLocation();
+                bossWorld.spawnParticle(Particle.PORTAL, dragon, 18, 2.2, 1.0, 2.2, 0.03);
+                if (new Random().nextInt(5) == 0) {
+                    bossWorld.playSound(dragon, Sound.BLOCK_AMETHYST_BLOCK_CHIME, 0.55f, 0.55f);
+                }
+            }
+        }, 20L, 20L);
     }
 
     private void runBossPulse() {
